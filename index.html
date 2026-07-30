@@ -1,0 +1,1359 @@
+<!DOCTYPE html>
+<html lang="id" class="h-full bg-slate-900 text-slate-100">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Froggy Jump Edu - Game Pembelajaran Interaktif</title>
+    
+    <!-- Tailwind CSS for UI Styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Google Fonts: Fredoka & Nunito for friendly educational look -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
+
+    <style>
+        * {
+            font-family: 'Fredoka', 'Nunito', sans-serif;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+        }
+
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.6);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #3b82f6;
+            border-radius: 4px;
+        }
+
+        /* Pulse & Glow effects */
+        .btn-glow {
+            box-shadow: 0 0 15px rgba(59, 130, 246, 0.5);
+            transition: all 0.2s ease;
+        }
+        .btn-glow:hover {
+            box-shadow: 0 0 25px rgba(59, 130, 246, 0.8);
+            transform: translateY(-2px);
+        }
+        .btn-glow:active {
+            transform: translateY(1px);
+        }
+
+        .water-gradient {
+            background: linear-gradient(180deg, #0284c7 0%, #0369a1 50%, #075985 100%);
+        }
+
+        /* Responsive glassmorphism cards */
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.75);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+        }
+
+        /* Game canvas responsive wrapping */
+        #gameCanvasContainer {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Split screen grid overrides for 1, 2, and 4 players */
+        .grid-player-1 { grid-template-columns: 1fr; grid-template-rows: 1fr; }
+        .grid-player-2 { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr; }
+        .grid-player-4 { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
+
+        @media (max-width: 640px) {
+            .grid-player-2 { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; }
+        }
+
+        /* Floating ripple animation */
+        @keyframes ripple {
+            0% { transform: scale(0.8); opacity: 0.8; }
+            100% { transform: scale(2.2); opacity: 0; }
+        }
+        .animate-ripple {
+            animation: ripple 1.2s cubic-bezier(0, 0.2, 0.8, 1) infinite;
+        }
+    </style>
+</head>
+<body class="h-full flex flex-col overflow-hidden bg-slate-950 text-white select-none">
+
+    <!-- TOP NAVIGATION HEADER -->
+    <header class="h-14 sm:h-16 bg-slate-900/90 border-b border-slate-800 px-3 sm:px-6 flex items-center justify-between z-30 shrink-0">
+        <div class="flex items-center space-x-2 sm:space-x-3">
+            <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-400 text-xl shadow-lg">
+                <i class="fa-solid font-bold fa-frog"></i>
+            </div>
+            <div>
+                <h1 class="font-extrabold text-base sm:text-lg tracking-wide text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 via-teal-300 to-cyan-400">
+                    FROGGY JUMP EDU
+                </h1>
+                <p class="text-[10px] sm:text-xs text-slate-400 hidden sm:block">Media Pembelajaran Interaktif Lompat Katak</p>
+            </div>
+        </div>
+
+        <div class="flex items-center space-x-1.5 sm:space-x-3">
+            <!-- Rain Weather Toggle -->
+            <button id="btnToggleRain" title="Efek Hujan" class="p-2 sm:px-3 sm:py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-sky-400 border border-slate-700 text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition">
+                <i class="fa-solid fa-cloud-showers-heavy"></i>
+                <span class="hidden md:inline">Hujan: <span id="rainStatusText">ON</span></span>
+            </button>
+
+            <!-- Sound Effects Toggle -->
+            <button id="btnToggleAudio" title="Suara / Musik" class="p-2 sm:px-3 sm:py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-slate-700 text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition">
+                <i id="audioIcon" class="fa-solid fa-volume-high"></i>
+                <span class="hidden md:inline">Audio</span>
+            </button>
+
+            <!-- Quiz Bank Editor Button -->
+            <button id="btnOpenBank" title="Kelola Bank Soal" class="p-2 sm:px-3 sm:py-1.5 rounded-lg bg-indigo-600/80 hover:bg-indigo-500 text-indigo-100 border border-indigo-400/30 text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition">
+                <i class="fa-solid fa-book-bookmark"></i>
+                <span class="hidden sm:inline">Bank Soal</span>
+            </button>
+
+            <!-- Fullscreen Button -->
+            <button id="btnFullscreen" title="Layar Penuh" class="p-2 sm:px-3 sm:py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 text-xs sm:text-sm font-bold flex items-center gap-1.5 transition">
+                <i class="fa-solid fa-expand"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- MAIN WORKSPACE / GAME CONTAINER -->
+    <main class="relative flex-1 w-full h-full overflow-hidden bg-slate-950 flex flex-col">
+
+        <!-- SCREEN 1: GAME LOBBY & CONFIGURATION -->
+        <div id="lobbyScreen" class="absolute inset-0 z-20 flex items-center justify-center p-3 sm:p-6 overflow-y-auto water-gradient">
+            <div class="glass-panel w-full max-w-3xl rounded-2xl p-4 sm:p-8 shadow-2xl space-y-6 my-auto border border-white/20">
+                <div class="text-center space-y-2">
+                    <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-xs sm:text-sm font-bold tracking-wide uppercase">
+                        <i class="fa-solid fa-gamepad"></i> Game Pembelajaran Berbasis Kuis
+                    </div>
+                    <h2 class="text-2xl sm:text-4xl font-extrabold text-white tracking-tight drop-shadow-md">
+                        Siap Melompat Bersama Froggy? 🐸
+                    </h2>
+                    <p class="text-slate-200 text-xs sm:text-base max-w-xl mx-auto">
+                        Pilih mode permainan, tentukan materi pelajaran, dan bantu katak melompat ke daun dengan jawaban yang benar!
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
+                    <!-- 1. Subject & Target Grade Selector -->
+                    <div class="bg-slate-900/60 p-4 rounded-xl border border-slate-700/60 space-y-3">
+                        <label class="block text-xs sm:text-sm font-bold text-emerald-400 uppercase tracking-wider">
+                            <i class="fa-solid fa-graduation-cap mr-1"></i> Materi & Tingkat Kelas
+                        </label>
+                        <select id="selectSubject" class="w-full bg-slate-800 text-white border border-slate-600 rounded-lg p-2.5 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                            <!-- Populated dynamically via JavaScript -->
+                        </select>
+
+                        <div id="subjectInfoBox" class="p-3 bg-slate-800/80 rounded-lg border border-slate-700 text-xs text-slate-300 space-y-1">
+                            <p><strong class="text-amber-300">Target Kelas:</strong> <span id="infoTargetGrade">-</span></p>
+                            <p><strong class="text-sky-300">Jumlah Soal:</strong> <span id="infoQuestionCount">-</span> Soal</p>
+                        </div>
+                    </div>
+
+                    <!-- 2. Game Mode Selector (Solo, Duel, Squad) -->
+                    <div class="bg-slate-900/60 p-4 rounded-xl border border-slate-700/60 space-y-3">
+                        <label class="block text-xs sm:text-sm font-bold text-sky-400 uppercase tracking-wider">
+                            <i class="fa-solid fa-users mr-1"></i> Mode Permainan
+                        </label>
+                        <div class="grid grid-cols-3 gap-2">
+                            <button type="button" data-mode="1" class="btn-mode p-2.5 rounded-xl border-2 border-emerald-500 bg-emerald-500/20 text-emerald-300 font-bold text-xs sm:text-sm flex flex-col items-center justify-center gap-1 transition">
+                                <i class="fa-solid fa-user text-lg"></i>
+                                <span>SOLO (1P)</span>
+                            </button>
+                            <button type="button" data-mode="2" class="btn-mode p-2.5 rounded-xl border-2 border-slate-700 bg-slate-800/80 text-slate-400 font-bold text-xs sm:text-sm flex flex-col items-center justify-center gap-1 hover:border-slate-500 transition">
+                                <i class="fa-solid fa-user-friends text-lg"></i>
+                                <span>DUEL (2P)</span>
+                            </button>
+                            <button type="button" data-mode="4" class="btn-mode p-2.5 rounded-xl border-2 border-slate-700 bg-slate-800/80 text-slate-400 font-bold text-xs sm:text-sm flex flex-col items-center justify-center gap-1 hover:border-slate-500 transition">
+                                <i class="fa-solid fa-users-rectangle text-lg"></i>
+                                <span>SQUAD (4P)</span>
+                            </button>
+                        </div>
+
+                        <!-- Player Name Inputs Container -->
+                        <div id="playerNamesContainer" class="space-y-2 pt-1">
+                            <!-- Dynamic inputs for players based on mode -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Start Action Button -->
+                <div class="pt-2 flex flex-col sm:flex-row items-center justify-between gap-4">
+                    <div class="text-xs text-slate-300 flex items-center gap-2">
+                        <i class="fa-solid fa-circle-info text-amber-400 text-sm"></i>
+                        <span>Gunakan layar sentuh, mouse, atau tombol angka untuk melompat!</span>
+                    </div>
+                    <button id="btnStartGame" class="w-full sm:w-auto px-8 py-3.5 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-slate-950 font-black text-base sm:text-lg rounded-xl shadow-xl btn-glow transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-play text-xl"></i>
+                        <span>MULAI PERMAINAN</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- SCREEN 2: ACTIVE GAME CANVAS PLAYFIELD -->
+        <div id="gamePlayScreen" class="hidden relative flex-1 w-full h-full overflow-hidden">
+            <!-- Multi-player Grid Container -->
+            <div id="playersGrid" class="w-full h-full grid grid-player-1 divide-x divide-y divide-slate-800/40">
+                <!-- Dynamic Player Viewports will be generated here -->
+            </div>
+        </div>
+
+        <!-- SCREEN 3: GAME OVER / VICTORY MODAL -->
+        <div id="resultModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-md p-4">
+            <div class="glass-panel w-full max-w-lg rounded-2xl p-6 sm:p-8 text-center space-y-6 border border-emerald-500/30 shadow-2xl animate-bounce-short">
+                <div id="resultTrophyIcon" class="w-20 h-20 mx-auto rounded-full bg-amber-500/20 border-2 border-amber-400/50 flex items-center justify-center text-amber-400 text-4xl shadow-inner">
+                    <i class="fa-solid fa-trophy"></i>
+                </div>
+
+                <div>
+                    <h3 id="resultTitle" class="text-2xl sm:text-3xl font-extrabold text-white">Permainan Selesai!</h3>
+                    <p id="resultSubtitle" class="text-slate-300 text-xs sm:text-sm mt-1">Selamat atas capaian belajarmu!</p>
+                </div>
+
+                <!-- Score Board Details -->
+                <div id="resultScoreBoard" class="bg-slate-900/80 rounded-xl p-4 border border-slate-700/80 space-y-3">
+                    <!-- Populated via JS -->
+                </div>
+
+                <div class="flex gap-3">
+                    <button id="btnRestartGame" class="flex-1 py-3 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold rounded-xl shadow-lg transition">
+                        <i class="fa-solid fa-rotate-right mr-1.5"></i> Main Lagi
+                    </button>
+                    <button id="btnReturnLobby" class="flex-1 py-3 bg-slate-800 hover:bg-slate-700 text-slate-200 font-extrabold rounded-xl border border-slate-600 transition">
+                        <i class="fa-solid fa-house mr-1.5"></i> Ke Menu Utama
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- SCREEN 4: CUSTOM QUIZ BANK MANAGER MODAL -->
+        <div id="bankModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-md p-3 sm:p-6 overflow-y-auto">
+            <div class="glass-panel w-full max-w-3xl rounded-2xl p-4 sm:p-6 space-y-4 border border-indigo-500/30 shadow-2xl my-auto max-h-[90vh] flex flex-col">
+                <div class="flex items-center justify-between border-b border-slate-700/80 pb-3">
+                    <div class="flex items-center space-x-2">
+                        <i class="fa-solid fa-book-open-reader text-indigo-400 text-xl"></i>
+                        <h3 class="text-lg sm:text-xl font-bold text-white">Kelola Bank Soal & Materi</h3>
+                    </div>
+                    <button id="btnCloseBank" class="text-slate-400 hover:text-white p-1 text-lg">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+
+                <div class="flex-1 overflow-y-auto space-y-4 pr-1">
+                    <!-- Select/Create Subject -->
+                    <div class="flex flex-col sm:flex-row gap-2 items-end bg-slate-900/60 p-3 rounded-xl border border-slate-800">
+                        <div class="flex-1 w-full">
+                            <label class="text-xs font-bold text-slate-400 uppercase">Pilih Paket Soal</label>
+                            <select id="bankSubjectSelect" class="w-full bg-slate-800 text-white border border-slate-700 rounded-lg p-2 text-xs sm:text-sm mt-1">
+                            </select>
+                        </div>
+                        <button id="btnNewSubject" class="w-full sm:w-auto px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold rounded-lg transition whitespace-nowrap">
+                            <i class="fa-solid fa-plus mr-1"></i> Paket Baru
+                        </button>
+                    </div>
+
+                    <!-- Questions List Container -->
+                    <div id="bankQuestionsContainer" class="space-y-3">
+                        <!-- Populated dynamically -->
+                    </div>
+                </div>
+
+                <!-- Add Question Action Footer -->
+                <div class="pt-2 border-t border-slate-700/80 flex flex-wrap items-center justify-between gap-2">
+                    <button id="btnAddQuestion" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-lg transition">
+                        <i class="fa-solid fa-plus mr-1"></i> Tambah Soal Baru
+                    </button>
+                    <button id="btnSaveBank" class="px-6 py-2 bg-indigo-500 hover:bg-indigo-400 text-slate-950 font-black text-xs sm:text-sm rounded-lg shadow transition">
+                        <i class="fa-solid fa-floppy-disk mr-1"></i> Simpan Semua Soal
+                    </button>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+        /* ===================================================================
+         * FROGGY JUMP EDU - SINGLE FILE APP ENGINE (HTML5 CANVAS + WEB AUDIO)
+         * =================================================================== */
+
+        // Default Question Database
+        const DEFAULT_SUBJECTS = [
+            {
+                id: 'matematika_sd',
+                title: 'Perkalian & Pembagian Dasar',
+                targetGrade: 'Siswa Kelas 2-3 SD',
+                questions: [
+                    { q: 'Hasil dari 4 × 5 adalah...', options: ['15', '20', '25', '18'], answer: 1 },
+                    { q: 'Berapakah 18 ÷ 3 ?', options: ['5', '6', '7', '8'], answer: 1 },
+                    { q: 'Hasil dari 7 × 3 adalah...', options: ['21', '24', '18', '27'], answer: 0 },
+                    { q: 'Berapakah 32 ÷ 4 ?', options: ['6', '7', '8', '9'], answer: 2 },
+                    { q: 'Ibu membeli 3 kantong apel, masing-masing isi 6 apel. Total apel ibu adalah...', options: ['12', '15', '18', '24'], answer: 2 },
+                    { q: 'Berapakah 9 × 4 ?', options: ['32', '36', '40', '28'], answer: 1 },
+                    { q: '25 ÷ 5 = ...', options: ['4', '5', '6', '10'], answer: 1 }
+                ]
+            },
+            {
+                id: 'tata_surya',
+                title: 'Tata Surya & Astronomi',
+                targetGrade: 'Siswa Kelas 7 SMP',
+                questions: [
+                    { q: 'Planet terbesar dalam Sistem Tata Surya kita adalah...', options: ['Mars', 'Saturnus', 'Jupiter', 'Neptunus'], answer: 2 },
+                    { q: 'Planet yang dikenal dengan julukan "Planet Merah" adalah...', options: ['Venus', 'Mars', 'Merkurius', 'Uranus'], answer: 1 },
+                    { q: 'Bintang pusat dari sistem Tata Surya kita adalah...', options: ['Bulan', 'Matahari', 'Sirius', 'Alpha Centauri'], answer: 1 },
+                    { q: 'Planet terdekat dengan Matahari adalah...', options: ['Merkurius', 'Venus', 'Bumi', 'Mars'], answer: 0 },
+                    { q: 'Satelit alami milik planet Bumi adalah...', options: ['Titan', 'Phobos', 'Bulan', 'Europa'], answer: 2 },
+                    { q: 'Planet yang memiliki cincin paling indah dan menonjol adalah...', options: ['Jupiter', 'Saturnus', 'Uranus', 'Neptunus'], answer: 1 }
+                ]
+            },
+            {
+                id: 'ciri_makhluk_hidup',
+                title: 'Ciri-Ciri Makhluk Hidup',
+                targetGrade: 'Siswa Kelas 3 SD / Kelas 7 SMP',
+                questions: [
+                    { q: 'Tumbuhan putri malu menguncup saat disentuh. Hal ini membuktikan bahwa makhluk hidup...', options: ['Bernapas', 'Peka terhadap rangsang', 'Tumbuh dan berkembang', 'Membutuhkan makanan'], answer: 1 },
+                    { q: 'Alat pernapasan pada ikan adalah...', options: ['Paru-paru', 'Insang', 'Trakea', 'Kulit'], answer: 1 },
+                    { q: 'Proses pembentukan makanan pada tumbuhan hijau dengan bantuan cahaya disebut...', options: ['Respirasi', 'Fotosintesis', 'Transpirasi', 'Adaptasi'], answer: 1 },
+                    { q: 'Tumbuhan hijau membutuhkan gas ... untuk proses fotosintesis.', options: ['Oksigen', 'Karbondioksida', 'Nitrogen', 'Hidrogen'], answer: 1 },
+                    { q: 'Tumbuhan bernapas mengambil gas...', options: ['Karbondioksida', 'Oksigen', 'Uap Air', 'Nitrogen'], answer: 1 }
+                ]
+            }
+        ];
+
+        // Global State Variable
+        const state = {
+            subjects: [],
+            selectedSubjectId: 'matematika_sd',
+            gameMode: 1, // 1: Solo, 2: Duel, 4: Squad
+            playerNames: ['Pemain 1', 'Pemain 2', 'Pemain 3', 'Pemain 4'],
+            isAudioMuted: false,
+            isRainActive: true,
+            isPlaying: false,
+            players: []
+        };
+
+        // Web Audio API Procedural Sound Effects & Music
+        class SoundEngine {
+            constructor() {
+                this.ctx = null;
+                this.bgmTimer = null;
+                this.bgmNoteIndex = 0;
+            }
+
+            init() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    this.ctx = new AudioCtx();
+                }
+                if (this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+
+            playJump() {
+                if (state.isAudioMuted) return;
+                this.init();
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(150, now);
+                osc.frequency.exponentialRampToValueAtTime(450, now + 0.15);
+
+                gain.gain.setValueAtTime(0.3, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.15);
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+
+                osc.start(now);
+                osc.stop(now + 0.15);
+            }
+
+            playCorrect() {
+                if (state.isAudioMuted) return;
+                this.init();
+                const now = this.ctx.currentTime;
+                const notes = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6
+
+                notes.forEach((freq, idx) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(freq, now + idx * 0.08);
+
+                    gain.gain.setValueAtTime(0.25, now + idx * 0.08);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.08 + 0.25);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+
+                    osc.start(now + idx * 0.08);
+                    osc.stop(now + idx * 0.08 + 0.25);
+                });
+            }
+
+            playSplash() {
+                if (state.isAudioMuted) return;
+                this.init();
+                const now = this.ctx.currentTime;
+
+                // Noise buffer for water splash
+                const bufferSize = this.ctx.sampleRate * 0.4;
+                const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) {
+                    data[i] = Math.random() * 2 - 1;
+                }
+
+                const noise = this.ctx.createBufferSource();
+                noise.buffer = buffer;
+
+                const filter = this.ctx.createBiquadFilter();
+                filter.type = 'lowpass';
+                filter.frequency.setValueAtTime(800, now);
+                filter.frequency.exponentialRampToValueAtTime(150, now + 0.4);
+
+                const gain = this.ctx.createGain();
+                gain.gain.setValueAtTime(0.5, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
+
+                noise.connect(filter);
+                filter.connect(gain);
+                gain.connect(this.ctx.destination);
+
+                noise.start(now);
+            }
+
+            playClick() {
+                if (state.isAudioMuted) return;
+                this.init();
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(600, now);
+                osc.frequency.exponentialRampToValueAtTime(200, now + 0.05);
+
+                gain.gain.setValueAtTime(0.15, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.05);
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+
+                osc.start(now);
+                osc.stop(now + 0.05);
+            }
+
+            startBGM() {
+                if (this.bgmTimer) return;
+                const notes = [261.63, 329.63, 392.00, 329.63, 261.63, 392.00, 329.63, 220.00];
+                this.bgmTimer = setInterval(() => {
+                    if (state.isAudioMuted || !state.isPlaying) return;
+                    this.init();
+                    const now = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(notes[this.bgmNoteIndex], now);
+
+                    gain.gain.setValueAtTime(0.04, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+
+                    osc.start(now);
+                    osc.stop(now + 0.3);
+
+                    this.bgmNoteIndex = (this.bgmNoteIndex + 1) % notes.length;
+                }, 400);
+            }
+
+            stopBGM() {
+                if (this.bgmTimer) {
+                    clearInterval(this.bgmTimer);
+                    this.bgmTimer = null;
+                }
+            }
+        }
+
+        const sound = new SoundEngine();
+
+        // Frog Colors for 4 Players
+        const FROG_COLORS = [
+            { primary: '#22c55e', belly: '#86efac', name: 'Hijau' },  // P1: Green
+            { primary: '#ec4899', belly: '#fbcfe8', name: 'Merah Muda' }, // P2: Pink
+            { primary: '#3b82f6', belly: '#93c5fd', name: 'Biru' },   // P3: Blue
+            { primary: '#eab308', belly: '#fef08a', name: 'Kuning' }  // P4: Yellow
+        ];
+
+        // Player Instance Engine Class
+        class PlayerEngine {
+            constructor(id, name, colorScheme, containerEl) {
+                this.id = id;
+                this.name = name;
+                this.color = colorScheme;
+                this.container = containerEl;
+                
+                this.score = 0;
+                this.lives = 3;
+                this.currentQuestionIdx = 0;
+                this.questions = [];
+                
+                this.frog = {
+                    x: 0,
+                    y: 0,
+                    targetX: 0,
+                    targetY: 0,
+                    startY: 0,
+                    jumpProgress: 1, // 0 to 1
+                    state: 'IDLE', // IDLE, JUMPING, SPLASH, CELEBRATE
+                    sinkOffset: 0
+                };
+
+                this.pads = []; // Lily pad option positions
+                this.ripples = []; // Water ripple animations
+                this.splashes = []; // Particle splash effects
+                this.rainDrops = [];
+
+                this.initDOM();
+                this.setupCanvas();
+            }
+
+            initDOM() {
+                this.container.innerHTML = `
+                    <div class="relative w-full h-full flex flex-col overflow-hidden bg-sky-900">
+                        <!-- Player HUD Bar -->
+                        <div class="absolute top-2 left-2 right-2 z-10 flex items-center justify-between p-2 rounded-xl bg-slate-900/80 backdrop-blur border border-white/10 text-xs sm:text-sm">
+                            <div class="flex items-center space-x-2">
+                                <div class="w-3 h-3 rounded-full" style="background-color: ${this.color.primary}"></div>
+                                <span class="font-extrabold text-white truncate max-w-[100px] sm:max-w-[150px]">${this.name}</span>
+                            </div>
+                            <div class="flex items-center space-x-3">
+                                <span class="text-amber-400 font-bold"><i class="fa-solid fa-star mr-1"></i><span class="score-val">0</span></span>
+                                <div class="flex text-red-500 space-x-0.5 lives-box">
+                                    <i class="fa-solid fa-heart"></i>
+                                    <i class="fa-solid fa-heart"></i>
+                                    <i class="fa-solid fa-heart"></i>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Canvas for Water & Frog Animation -->
+                        <div class="flex-1 w-full h-full relative">
+                            <canvas class="player-canvas"></canvas>
+
+                            <!-- Question Overlay Box -->
+                            <div class="absolute top-14 left-3 right-3 z-10 text-center">
+                                <div class="inline-block bg-slate-950/85 backdrop-blur border border-sky-400/30 rounded-xl px-4 py-2 sm:py-3 shadow-xl max-w-xl">
+                                    <span class="text-[10px] uppercase font-bold text-sky-400 tracking-wider block mb-0.5">Pertanyaan Soal</span>
+                                    <h4 class="q-text text-xs sm:text-base font-extrabold text-white leading-tight">...</h4>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Touch Control Buttons for Answer Options -->
+                        <div class="absolute bottom-3 left-3 right-3 z-10 grid grid-cols-2 sm:grid-cols-4 gap-2 touch-controls">
+                            <!-- Dynamically generated answer pads -->
+                        </div>
+                    </div>
+                `;
+
+                this.canvas = this.container.querySelector('.player-canvas');
+                this.ctx = this.canvas.getContext('2d');
+                this.scoreEl = this.container.querySelector('.score-val');
+                this.livesEl = this.container.querySelector('.lives-box');
+                this.qTextEl = this.container.querySelector('.q-text');
+                this.controlsEl = this.container.querySelector('.touch-controls');
+            }
+
+            setupCanvas() {
+                const resize = () => {
+                    const rect = this.canvas.parentElement.getBoundingClientRect();
+                    this.canvas.width = rect.width;
+                    this.canvas.height = rect.height;
+                    this.repositionPadLayout();
+                };
+                window.addEventListener('resize', resize);
+                setTimeout(resize, 50);
+
+                // Initialize Rain
+                this.rainDrops = [];
+                for (let i = 0; i < 30; i++) {
+                    this.rainDrops.push({
+                        x: Math.random() * 800,
+                        y: Math.random() * 600,
+                        length: 10 + Math.random() * 15,
+                        speed: 12 + Math.random() * 8
+                    });
+                }
+            }
+
+            loadQuestionSet(questionList) {
+                // Shuffle copy of questions
+                this.questions = [...questionList].sort(() => Math.random() - 0.5);
+                this.currentQuestionIdx = 0;
+                this.score = 0;
+                this.lives = 3;
+                this.scoreEl.innerText = '0';
+                this.updateLivesUI();
+                this.nextQuestion();
+            }
+
+            updateLivesUI() {
+                let html = '';
+                for (let i = 0; i < 3; i++) {
+                    if (i < this.lives) {
+                        html += `<i class="fa-solid fa-heart text-red-500"></i>`;
+                    } else {
+                        html += `<i class="fa-regular fa-heart text-slate-600"></i>`;
+                    }
+                }
+                this.livesEl.innerHTML = html;
+            }
+
+            nextQuestion() {
+                if (this.currentQuestionIdx >= this.questions.length) {
+                    // Loop back or end
+                    this.currentQuestionIdx = 0;
+                }
+
+                const currentQ = this.questions[this.currentQuestionIdx];
+                this.qTextEl.innerText = currentQ.q;
+
+                // Position pads
+                this.repositionPadLayout();
+
+                // Reset Frog to base start position (Bottom center)
+                this.frog.x = this.canvas.width / 2;
+                this.frog.y = this.canvas.height - 70;
+                this.frog.targetX = this.frog.x;
+                this.frog.targetY = this.frog.y;
+                this.frog.startY = this.frog.y;
+                this.frog.jumpProgress = 1;
+                this.frog.state = 'IDLE';
+                this.frog.sinkOffset = 0;
+
+                // Build Answer Buttons in Control Bar
+                this.controlsEl.innerHTML = '';
+                currentQ.options.forEach((opt, idx) => {
+                    const btn = document.createElement('button');
+                    btn.className = `p-2.5 sm:py-3 px-3 bg-slate-900/90 hover:bg-emerald-600 text-white font-bold text-xs sm:text-sm rounded-xl border border-sky-400/40 shadow-lg active:scale-95 transition flex items-center justify-center gap-2`;
+                    btn.innerHTML = `<span class="w-5 h-5 rounded-full bg-sky-500/30 border border-sky-300 text-sky-200 text-[10px] flex items-center justify-center">${idx + 1}</span> <span>${opt}</span>`;
+                    btn.addEventListener('click', () => this.handleAnswer(idx));
+                    this.controlsEl.appendChild(btn);
+                });
+            }
+
+            repositionPadLayout() {
+                if (!this.canvas.width || !this.canvas.height) return;
+
+                const currentQ = this.questions[this.currentQuestionIdx];
+                if (!currentQ) return;
+
+                const count = currentQ.options.length;
+                this.pads = [];
+
+                const padY = this.canvas.height * 0.48; // Pad height in pond
+                const spacing = this.canvas.width / (count + 1);
+
+                for (let i = 0; i < count; i++) {
+                    this.pads.push({
+                        x: spacing * (i + 1),
+                        y: padY,
+                        radiusX: Math.min(spacing * 0.38, 55),
+                        radiusY: 28,
+                        optionIndex: i,
+                        label: currentQ.options[i]
+                    });
+                }
+            }
+
+            handleAnswer(selectedIndex) {
+                if (this.frog.state !== 'IDLE') return;
+
+                const currentQ = this.questions[this.currentQuestionIdx];
+                const targetPad = this.pads[selectedIndex];
+                if (!targetPad) return;
+
+                sound.playJump();
+
+                // Trigger Jump Animation
+                this.frog.targetX = targetPad.x;
+                this.frog.targetY = targetPad.y;
+                this.frog.startY = this.frog.y;
+                this.frog.jumpProgress = 0;
+                this.frog.state = 'JUMPING';
+
+                const isCorrect = (selectedIndex === currentQ.answer);
+
+                setTimeout(() => {
+                    if (isCorrect) {
+                        // Correct Answer
+                        sound.playCorrect();
+                        this.score += 100;
+                        this.scoreEl.innerText = this.score;
+                        this.frog.state = 'CELEBRATE';
+
+                        // Spawn celebration ripples
+                        this.ripples.push({ x: targetPad.x, y: targetPad.y, radius: 10, maxRadius: 50, alpha: 1 });
+
+                        setTimeout(() => {
+                            this.currentQuestionIdx++;
+                            this.nextQuestion();
+                        }, 900);
+                    } else {
+                        // Wrong Answer - Frog Sinks into water
+                        sound.playSplash();
+                        this.lives--;
+                        this.updateLivesUI();
+                        this.frog.state = 'SPLASH';
+
+                        // Create water splash particles & ripples
+                        this.createSplashParticles(targetPad.x, targetPad.y);
+                        this.ripples.push({ x: targetPad.x, y: targetPad.y, radius: 10, maxRadius: 70, alpha: 1 });
+
+                        setTimeout(() => {
+                            if (this.lives <= 0) {
+                                checkEndGameCondition();
+                            } else {
+                                this.nextQuestion();
+                            }
+                        }, 1200);
+                    }
+                }, 350);
+            }
+
+            createSplashParticles(x, y) {
+                for (let i = 0; i < 20; i++) {
+                    const angle = Math.random() * Math.PI * 2;
+                    const speed = 2 + Math.random() * 6;
+                    this.splashes.push({
+                        x: x,
+                        y: y,
+                        vx: Math.cos(angle) * speed,
+                        vy: Math.sin(angle) * speed - 3,
+                        radius: 2 + Math.random() * 3,
+                        alpha: 1
+                    });
+                }
+            }
+
+            renderFrame() {
+                const ctx = this.ctx;
+                const w = this.canvas.width;
+                const h = this.canvas.height;
+
+                if (!w || !h) return;
+
+                // 1. Draw Pond Water Background
+                const waterGrad = ctx.createLinearGradient(0, 0, 0, h);
+                waterGrad.addColorStop(0, '#0369a1');
+                waterGrad.addColorStop(0.5, '#075985');
+                waterGrad.addColorStop(1, '#0c4a6e');
+                ctx.fillStyle = waterGrad;
+                ctx.fillRect(0, 0, w, h);
+
+                // Dynamic water wave lines
+                const time = Date.now() * 0.002;
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+                ctx.lineWidth = 2;
+                for (let y = 80; y < h; y += 40) {
+                    ctx.beginPath();
+                    for (let x = 0; x < w; x += 20) {
+                        const waveY = y + Math.sin(x * 0.02 + time + y) * 4;
+                        if (x === 0) ctx.moveTo(x, waveY);
+                        else ctx.lineTo(x, waveY);
+                    }
+                    ctx.stroke();
+                }
+
+                // 2. Draw Weather / Rain Effect if enabled
+                if (state.isRainActive) {
+                    ctx.strokeStyle = 'rgba(186, 230, 253, 0.35)';
+                    ctx.lineWidth = 1.2;
+                    this.rainDrops.forEach(drop => {
+                        ctx.beginPath();
+                        ctx.moveTo(drop.x, drop.y);
+                        ctx.lineTo(drop.x - 2, drop.y + drop.length);
+                        ctx.stroke();
+
+                        drop.y += drop.speed;
+                        drop.x -= 0.5;
+                        if (drop.y > h) {
+                            drop.y = -20;
+                            drop.x = Math.random() * w;
+                        }
+                    });
+                }
+
+                // 3. Draw Water Ripples
+                this.ripples.forEach((r, idx) => {
+                    ctx.strokeStyle = `rgba(186, 230, 253, ${r.alpha})`;
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.ellipse(r.x, r.y, r.radius, r.radius * 0.5, 0, 0, Math.PI * 2);
+                    ctx.stroke();
+
+                    r.radius += 1.5;
+                    r.alpha -= 0.02;
+                    if (r.alpha <= 0) this.ripples.splice(idx, 1);
+                });
+
+                // 4. Draw Lily Pads
+                this.pads.forEach(pad => {
+                    // Lily Pad Leaf Shadow
+                    ctx.fillStyle = 'rgba(2, 44, 34, 0.3)';
+                    ctx.beginPath();
+                    ctx.ellipse(pad.x, pad.y + 6, pad.radiusX, pad.radiusY, 0, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // Lily Pad Leaf Green Base
+                    ctx.fillStyle = '#15803d';
+                    ctx.beginPath();
+                    ctx.ellipse(pad.x, pad.y, pad.radiusX, pad.radiusY, 0, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // Leaf Notch / Cutout
+                    ctx.fillStyle = '#075985'; // Pond water color
+                    ctx.beginPath();
+                    ctx.moveTo(pad.x, pad.y);
+                    ctx.lineTo(pad.x + pad.radiusX * 0.7, pad.y - pad.radiusY * 0.5);
+                    ctx.lineTo(pad.x + pad.radiusX, pad.y + pad.radiusY * 0.2);
+                    ctx.closePath();
+                    ctx.fill();
+
+                    // Leaf Veins
+                    ctx.strokeStyle = '#22c55e';
+                    ctx.lineWidth = 1.5;
+                    ctx.beginPath();
+                    ctx.moveTo(pad.x, pad.y);
+                    ctx.lineTo(pad.x - pad.radiusX * 0.6, pad.y - pad.radiusY * 0.5);
+                    ctx.moveTo(pad.x, pad.y);
+                    ctx.lineTo(pad.x - pad.radiusX * 0.7, pad.y + pad.radiusY * 0.4);
+                    ctx.moveTo(pad.x, pad.y);
+                    ctx.lineTo(pad.x + pad.radiusX * 0.2, pad.y + pad.radiusY * 0.7);
+                    ctx.stroke();
+
+                    // Option Label Text on Pad
+                    ctx.fillStyle = '#ffffff';
+                    ctx.font = 'bold 12px Fredoka, sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    
+                    // Truncate text if long
+                    let txt = pad.label;
+                    if (txt.length > 8) txt = txt.substring(0, 7) + '..';
+                    ctx.fillText(txt, pad.x, pad.y);
+                });
+
+                // 5. Update Frog Motion Physics
+                if (this.frog.state === 'JUMPING') {
+                    this.frog.jumpProgress += 0.06;
+                    if (this.frog.jumpProgress >= 1) {
+                        this.frog.jumpProgress = 1;
+                        this.frog.x = this.frog.targetX;
+                        this.frog.y = this.frog.targetY;
+                    } else {
+                        // Linear interpolation for X, Parabolic Arc for Y
+                        const p = this.frog.jumpProgress;
+                        this.frog.x = (1 - p) * (this.canvas.width / 2) + p * this.frog.targetX;
+                        const arcHeight = 70;
+                        const linearY = (1 - p) * this.frog.startY + p * this.frog.targetY;
+                        this.frog.y = linearY - Math.sin(p * Math.PI) * arcHeight;
+                    }
+                } else if (this.frog.state === 'SPLASH') {
+                    this.frog.sinkOffset += 1.5;
+                } else if (this.frog.state === 'CELEBRATE') {
+                    this.frog.y = this.frog.targetY + Math.sin(Date.now() * 0.015) * 8;
+                }
+
+                // 6. Draw Frog Vector Character
+                if (this.frog.sinkOffset < 35) {
+                    this.drawFrogCharacter(ctx, this.frog.x, this.frog.y + this.frog.sinkOffset, this.frog.state);
+                }
+
+                // 7. Draw Splash Water Particles
+                this.splashes.forEach((p, idx) => {
+                    ctx.fillStyle = `rgba(224, 242, 254, ${p.alpha})`;
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.vy += 0.25; // gravity
+                    p.alpha -= 0.02;
+
+                    if (p.alpha <= 0) this.splashes.splice(idx, 1);
+                });
+            }
+
+            drawFrogCharacter(ctx, x, y, stateMode) {
+                ctx.save();
+                ctx.translate(x, y);
+
+                const c = this.color;
+
+                // Frog Rear Legs
+                ctx.fillStyle = c.primary;
+                ctx.beginPath();
+                ctx.ellipse(-18, 8, 10, 6, -0.4, 0, Math.PI * 2);
+                ctx.ellipse(18, 8, 10, 6, 0.4, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Frog Main Body
+                ctx.fillStyle = c.primary;
+                ctx.beginPath();
+                ctx.ellipse(0, 0, 18, 15, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Frog Belly
+                ctx.fillStyle = c.belly;
+                ctx.beginPath();
+                ctx.ellipse(0, 4, 11, 9, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Eyes Outer (Big Bulges)
+                ctx.fillStyle = c.primary;
+                ctx.beginPath();
+                ctx.arc(-9, -12, 7, 0, Math.PI * 2);
+                ctx.arc(9, -12, 7, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Eyes Inner White
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.arc(-9, -12, 5, 0, Math.PI * 2);
+                ctx.arc(9, -12, 5, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Pupils
+                ctx.fillStyle = '#0f172a';
+                if (stateMode === 'SPLASH') {
+                    // X eyes on mistake
+                    ctx.strokeStyle = '#0f172a';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.moveTo(-11, -14); ctx.lineTo(-7, -10);
+                    ctx.moveTo(-7, -14); ctx.lineTo(-11, -10);
+                    ctx.moveTo(7, -14); ctx.lineTo(11, -10);
+                    ctx.moveTo(11, -14); ctx.lineTo(7, -10);
+                    ctx.stroke();
+                } else {
+                    ctx.beginPath();
+                    ctx.arc(-8, -12, 2.5, 0, Math.PI * 2);
+                    ctx.arc(10, -12, 2.5, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                // Mouth
+                ctx.strokeStyle = '#0f172a';
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                if (stateMode === 'CELEBRATE') {
+                    // Happy Smile
+                    ctx.arc(0, -1, 6, 0, Math.PI);
+                } else if (stateMode === 'SPLASH') {
+                    // Surprised O mouth
+                    ctx.arc(0, 2, 3, 0, Math.PI * 2);
+                } else {
+                    // Gentle curve
+                    ctx.arc(0, -3, 6, 0.2, Math.PI - 0.2);
+                }
+                ctx.stroke();
+
+                ctx.restore();
+            }
+        }
+
+        // UI Navigation & Game Flow Initialization
+        window.addEventListener('load', () => {
+            // Load custom subjects from LocalStorage if available
+            const savedSubjects = localStorage.getItem('FROGGY_SUBJECTS');
+            if (savedSubjects) {
+                try {
+                    state.subjects = JSON.parse(savedSubjects);
+                } catch(e) {
+                    state.subjects = DEFAULT_SUBJECTS;
+                }
+            } else {
+                state.subjects = DEFAULT_SUBJECTS;
+            }
+
+            initLobbyUI();
+            setupEventListeners();
+            startGlobalAnimationLoop();
+        });
+
+        function initLobbyUI() {
+            const selectSub = document.getElementById('selectSubject');
+            selectSub.innerHTML = '';
+            state.subjects.forEach(sub => {
+                const opt = document.createElement('option');
+                opt.value = sub.id;
+                opt.textContent = `${sub.title} (${sub.targetGrade})`;
+                selectSub.appendChild(opt);
+            });
+
+            selectSub.value = state.selectedSubjectId;
+            updateSubjectInfoBox();
+            updatePlayerNamesInputs();
+        }
+
+        function updateSubjectInfoBox() {
+            const currentSub = state.subjects.find(s => s.id === document.getElementById('selectSubject').value) || state.subjects[0];
+            state.selectedSubjectId = currentSub.id;
+            document.getElementById('infoTargetGrade').innerText = currentSub.targetGrade;
+            document.getElementById('infoQuestionCount').innerText = currentSub.questions.length;
+        }
+
+        function updatePlayerNamesInputs() {
+            const container = document.getElementById('playerNamesContainer');
+            container.innerHTML = '';
+
+            for (let i = 0; i < state.gameMode; i++) {
+                const div = document.createElement('div');
+                div.className = 'flex items-center space-x-2 text-xs';
+                div.innerHTML = `
+                    <span class="w-3 h-3 rounded-full shrink-0" style="background-color: ${FROG_COLORS[i].primary}"></span>
+                    <label class="w-20 font-bold text-slate-300">Pemain ${i+1}:</label>
+                    <input type="text" data-player-idx="${i}" value="${state.playerNames[i]}" class="flex-1 bg-slate-800 text-white border border-slate-700 rounded p-1.5 focus:ring-1 focus:ring-emerald-400 focus:outline-none">
+                `;
+                container.appendChild(div);
+            }
+        }
+
+        function setupEventListeners() {
+            // Audio toggle button
+            document.getElementById('btnToggleAudio').addEventListener('click', () => {
+                sound.playClick();
+                state.isAudioMuted = !state.isAudioMuted;
+                const icon = document.getElementById('audioIcon');
+                if (state.isAudioMuted) {
+                    icon.className = 'fa-solid fa-volume-xmark text-red-400';
+                } else {
+                    icon.className = 'fa-solid fa-volume-high text-emerald-400';
+                }
+            });
+
+            // Rain weather toggle button
+            document.getElementById('btnToggleRain').addEventListener('click', () => {
+                sound.playClick();
+                state.isRainActive = !state.isRainActive;
+                document.getElementById('rainStatusText').innerText = state.isRainActive ? 'ON' : 'OFF';
+            });
+
+            // Fullscreen toggle button
+            document.getElementById('btnFullscreen').addEventListener('click', () => {
+                sound.playClick();
+                if (!document.fullscreenElement) {
+                    document.documentElement.requestFullscreen().catch(() => {});
+                } else {
+                    if (document.exitFullscreen) document.exitFullscreen();
+                }
+            });
+
+            // Subject selector change
+            document.getElementById('selectSubject').addEventListener('change', updateSubjectInfoBox);
+
+            // Game Mode buttons (1P, 2P, 4P)
+            document.querySelectorAll('.btn-mode').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    sound.playClick();
+                    const mode = parseInt(btn.dataset.mode);
+                    state.gameMode = mode;
+
+                    document.querySelectorAll('.btn-mode').forEach(b => {
+                        b.className = 'btn-mode p-2.5 rounded-xl border-2 border-slate-700 bg-slate-800/80 text-slate-400 font-bold text-xs sm:text-sm flex flex-col items-center justify-center gap-1 hover:border-slate-500 transition';
+                    });
+                    btn.className = 'btn-mode p-2.5 rounded-xl border-2 border-emerald-500 bg-emerald-500/20 text-emerald-300 font-bold text-xs sm:text-sm flex flex-col items-center justify-center gap-1 transition';
+
+                    updatePlayerNamesInputs();
+                });
+            });
+
+            // Save player name edits
+            document.getElementById('playerNamesContainer').addEventListener('input', (e) => {
+                if (e.target.dataset.playerIdx !== undefined) {
+                    const idx = parseInt(e.target.dataset.playerIdx);
+                    state.playerNames[idx] = e.target.value || `Pemain ${idx+1}`;
+                }
+            });
+
+            // Start Game Button
+            document.getElementById('btnStartGame').addEventListener('click', startGame);
+
+            // Restart Game Button
+            document.getElementById('btnRestartGame').addEventListener('click', () => {
+                sound.playClick();
+                document.getElementById('resultModal').classList.add('hidden');
+                startGame();
+            });
+
+            // Return to Lobby Button
+            document.getElementById('btnReturnLobby').addEventListener('click', () => {
+                sound.playClick();
+                document.getElementById('resultModal').classList.add('hidden');
+                document.getElementById('gamePlayScreen').classList.add('hidden');
+                document.getElementById('lobbyScreen').classList.remove('hidden');
+                state.isPlaying = false;
+                sound.stopBGM();
+            });
+
+            // Bank Soal Modal Controls
+            document.getElementById('btnOpenBank').addEventListener('click', openBankModal);
+            document.getElementById('btnCloseBank').addEventListener('click', () => {
+                sound.playClick();
+                document.getElementById('bankModal').classList.add('hidden');
+            });
+            document.getElementById('btnSaveBank').addEventListener('click', saveBankModal);
+            document.getElementById('btnAddQuestion').addEventListener('click', addNewQuestionRow);
+            document.getElementById('btnNewSubject').addEventListener('click', createNewSubject);
+            document.getElementById('bankSubjectSelect').addEventListener('change', renderBankQuestionsList);
+
+            // Keyboard Shortcuts for Player 1 (Keys 1, 2, 3, 4)
+            window.addEventListener('keydown', (e) => {
+                if (!state.isPlaying || state.players.length === 0) return;
+                if (['1', '2', '3', '4'].includes(e.key)) {
+                    const optionIdx = parseInt(e.key) - 1;
+                    state.players[0].handleAnswer(optionIdx);
+                }
+            });
+        }
+
+        function startGame() {
+            sound.playClick();
+            state.isPlaying = true;
+            sound.startBGM();
+
+            document.getElementById('lobbyScreen').classList.add('hidden');
+            document.getElementById('gamePlayScreen').classList.remove('hidden');
+
+            const gridContainer = document.getElementById('playersGrid');
+            gridContainer.innerHTML = '';
+            gridContainer.className = `w-full h-full grid grid-player-${state.gameMode} divide-x divide-y divide-slate-800/40`;
+
+            const selectedSubject = state.subjects.find(s => s.id === state.selectedSubjectId) || state.subjects[0];
+            state.players = [];
+
+            for (let i = 0; i < state.gameMode; i++) {
+                const playerEl = document.createElement('div');
+                playerEl.className = 'w-full h-full relative overflow-hidden';
+                gridContainer.appendChild(playerEl);
+
+                const pEngine = new PlayerEngine(i + 1, state.playerNames[i], FROG_COLORS[i], playerEl);
+                pEngine.loadQuestionSet(selectedSubject.questions);
+                state.players.push(pEngine);
+            }
+        }
+
+        function checkEndGameCondition() {
+            // Check if all players have completed or lost all lives
+            const allFinished = state.players.every(p => p.lives <= 0);
+            if (allFinished) {
+                setTimeout(() => {
+                    showGameResults();
+                }, 500);
+            }
+        }
+
+        function showGameResults() {
+            state.isPlaying = false;
+            sound.stopBGM();
+
+            const modal = document.getElementById('resultModal');
+            const scoreBoard = document.getElementById('resultScoreBoard');
+            scoreBoard.innerHTML = '';
+
+            // Sort players by score
+            const sorted = [...state.players].sort((a, b) => b.score - a.score);
+
+            sorted.forEach((p, rank) => {
+                const item = document.createElement('div');
+                item.className = 'flex items-center justify-between p-2.5 rounded-lg bg-slate-800/90 border border-slate-700 text-xs sm:text-sm';
+                item.innerHTML = `
+                    <div class="flex items-center space-x-3">
+                        <span class="font-extrabold w-6 h-6 rounded-full bg-slate-700 flex items-center justify-center text-amber-400">#${rank + 1}</span>
+                        <div class="w-3 h-3 rounded-full" style="background-color: ${p.color.primary}"></div>
+                        <span class="font-bold text-white">${p.name}</span>
+                    </div>
+                    <div class="font-extrabold text-emerald-400 text-sm sm:text-base">
+                        ${p.score} Poin
+                    </div>
+                `;
+                scoreBoard.appendChild(item);
+            });
+
+            modal.classList.remove('hidden');
+        }
+
+        function startGlobalAnimationLoop() {
+            function loop() {
+                if (state.isPlaying) {
+                    state.players.forEach(p => p.renderFrame());
+                }
+                requestAnimationFrame(loop);
+            }
+            requestAnimationFrame(loop);
+        }
+
+        // Custom Quiz Bank Modal Functions
+        function openBankModal() {
+            sound.playClick();
+            const select = document.getElementById('bankSubjectSelect');
+            select.innerHTML = '';
+            state.subjects.forEach(sub => {
+                const opt = document.createElement('option');
+                opt.value = sub.id;
+                opt.textContent = sub.title;
+                select.appendChild(opt);
+            });
+            select.value = state.selectedSubjectId;
+
+            renderBankQuestionsList();
+            document.getElementById('bankModal').classList.remove('hidden');
+        }
+
+        function renderBankQuestionsList() {
+            const subId = document.getElementById('bankSubjectSelect').value;
+            const sub = state.subjects.find(s => s.id === subId);
+            const container = document.getElementById('bankQuestionsContainer');
+            container.innerHTML = '';
+
+            if (!sub) return;
+
+            sub.questions.forEach((q, qIdx) => {
+                const card = document.createElement('div');
+                card.className = 'bg-slate-900/80 p-3.5 rounded-xl border border-slate-800 space-y-2.5 text-xs';
+                
+                let optionsHTML = '';
+                q.options.forEach((opt, oIdx) => {
+                    optionsHTML += `
+                        <div class="flex items-center space-x-2">
+                            <input type="radio" name="correct_${qIdx}" value="${oIdx}" ${q.answer === oIdx ? 'checked' : ''} class="text-emerald-500 focus:ring-0">
+                            <input type="text" data-qidx="${qIdx}" data-oidx="${oIdx}" value="${opt}" class="opt-input flex-1 bg-slate-800 text-white border border-slate-700 rounded p-1.5">
+                        </div>
+                    `;
+                });
+
+                card.innerHTML = `
+                    <div class="flex items-center justify-between gap-2">
+                        <label class="font-bold text-sky-400 uppercase">Soal ${qIdx + 1}</label>
+                        <button type="button" onclick="deleteBankQuestion(${qIdx})" class="text-red-400 hover:text-red-300 text-xs">
+                            <i class="fa-solid fa-trash mr-1"></i> Hapus
+                        </button>
+                    </div>
+                    <input type="text" data-qidx="${qIdx}" value="${q.q}" class="q-title-input w-full bg-slate-800 text-white border border-slate-700 rounded p-2 font-semibold">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                        ${optionsHTML}
+                    </div>
+                    <span class="text-[10px] text-slate-400 block pt-0.5">* Pilih tombol radio di samping jawaban yang benar</span>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function deleteBankQuestion(idx) {
+            sound.playClick();
+            const subId = document.getElementById('bankSubjectSelect').value;
+            const sub = state.subjects.find(s => s.id === subId);
+            if (sub && sub.questions.length > 1) {
+                sub.questions.splice(idx, 1);
+                renderBankQuestionsList();
+            }
+        }
+
+        function addNewQuestionRow() {
+            sound.playClick();
+            const subId = document.getElementById('bankSubjectSelect').value;
+            const sub = state.subjects.find(s => s.id === subId);
+            if (sub) {
+                sub.questions.push({
+                    q: 'Pertanyaan baru...',
+                    options: ['Pilihan A', 'Pilihan B', 'Pilihan C', 'Pilihan D'],
+                    answer: 0
+                });
+                renderBankQuestionsList();
+            }
+        }
+
+        function createNewSubject() {
+            sound.playClick();
+            const title = prompt('Masukkan nama materi / paket soal baru:');
+            if (title && title.trim()) {
+                const newSub = {
+                    id: 'custom_' + Date.now(),
+                    title: title.trim(),
+                    targetGrade: 'Kustom Guru / Siswa',
+                    questions: [
+                        { q: 'Contoh Soal 1', options: ['Jawaban A', 'Jawaban B', 'Jawaban C', 'Jawaban D'], answer: 0 }
+                    ]
+                };
+                state.subjects.push(newSub);
+                localStorage.setItem('FROGGY_SUBJECTS', JSON.stringify(state.subjects));
+                state.selectedSubjectId = newSub.id;
+                initLobbyUI();
+                openBankModal();
+            }
+        }
+
+        function saveBankModal() {
+            sound.playClick();
+            const subId = document.getElementById('bankSubjectSelect').value;
+            const sub = state.subjects.find(s => s.id === subId);
+
+            if (sub) {
+                // Collect input values
+                const container = document.getElementById('bankQuestionsContainer');
+                const cards = container.children;
+
+                for (let i = 0; i < cards.length; i++) {
+                    const card = cards[i];
+                    const qTitle = card.querySelector('.q-title-input').value;
+                    const optInputs = card.querySelectorAll('.opt-input');
+                    const radio = card.querySelector(`input[name="correct_${i}"]:checked`);
+
+                    sub.questions[i].q = qTitle;
+                    optInputs.forEach((optIn, oIdx) => {
+                        sub.questions[i].options[oIdx] = optIn.value;
+                    });
+                    if (radio) {
+                        sub.questions[i].answer = parseInt(radio.value);
+                    }
+                }
+
+                localStorage.setItem('FROGGY_SUBJECTS', JSON.stringify(state.subjects));
+                initLobbyUI();
+                document.getElementById('bankModal').classList.add('hidden');
+            }
+        }
+    </script>
+</body>
+</html>
